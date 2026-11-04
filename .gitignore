@@ -1,0 +1,30 @@
+# Go
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+
+# Frontend
+node_modules/
+apps/web/dist/
+apps/web/.vite/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local database and vault
+*.db
+*.db-shm
+*.db-wal
+.vault/
