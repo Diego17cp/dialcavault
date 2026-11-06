@@ -148,6 +148,19 @@ func (p *DPAPIKeyProtector) Unprotect(
 	return key, nil
 }
 
+func (p *DPAPIKeyProtector) Delete(
+	ctx context.Context,
+	vaultID string,
+) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if vaultID == "" {
+		return ErrInvalidVaultID
+	}
+	return nil
+}
+
 func toDataBlob(data []byte) windows.DataBlob {
 	if len(data) == 0 {
 		return windows.DataBlob{}

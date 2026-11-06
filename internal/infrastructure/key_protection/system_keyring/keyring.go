@@ -132,6 +132,39 @@ func (p *SystemKeyringProtector) Unprotect(
 	return append([]byte(nil), key...), nil
 }
 
+func (p *SystemKeyringProtector) Delete(
+	ctx context.Context,
+	vaultID string,
+) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if vaultID == "" {
+		return ErrInvalidVaultID
+	}
+
+	if !nativekeyring.Available() {
+		return ErrUnavailable
+	}
+
+	account := accountForVault(vaultID)
+
+	err := nativekeyring.Delete(serviceName, account)
+	if err != nil {
+		if errors.Is(err, nativekeyring.ErrNotFound) {
+			return nil
+		}
+
+		if errors.Is(err, nativekeyring.ErrUnavailable) {
+			return ErrUnavailable
+		}
+
+		return fmt.Errorf("delete vault data key: %w", err)
+	}
+
+	return nil
+}
+
 func accountForVault(vaultID string) string {
 	sum := sha256.Sum256([]byte("dialcavault:system-keyring:v1:" + vaultID))
 	return hex.EncodeToString(sum[:])
