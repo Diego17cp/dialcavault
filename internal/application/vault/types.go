@@ -1,5 +1,7 @@
 package vault
 
+import domainvault "github.com/Diego17cp/dialcavault/internal/domain/vault"
+
 type EncryptedValue struct {
 	Algorithm  string
 	Nonce      []byte
@@ -12,4 +14,10 @@ type ProtectedKey struct {
 	Version   uint32
 	Payload   []byte
 	Reference string
+}
+
+type VaultRecord struct {
+	Vault        *domainvault.Vault
+	ProtectedKey ProtectedKey
+	KeyCheck     EncryptedValue
 }
