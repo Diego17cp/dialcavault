@@ -224,6 +224,14 @@ func validateAppliedMigrations(
 ) error {
 	availableByVersion := make(map[int64]Migration, len(available))
 
+	var maxApplied int64
+
+	for version := range applied {
+		if version > maxApplied {
+			maxApplied = version
+		}
+	}
+
 	for _, migration := range available {
 		availableByVersion[migration.Version] = migration
 	}
@@ -243,6 +251,18 @@ func validateAppliedMigrations(
 				"migration %d was modified after being applied",
 				version,
 			)
+		}
+	}
+
+	for _, migration := range available {
+		if migration.Version <= maxApplied {
+			if _, exists := applied[migration.Version]; !exists {
+				return fmt.Errorf(
+					"migration %d is pending but predeces the latest applied migration %d",
+					migration.Version,
+					maxApplied,
+				)
+			}
 		}
 	}
 

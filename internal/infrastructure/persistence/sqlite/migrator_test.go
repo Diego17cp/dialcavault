@@ -257,3 +257,52 @@ func TestMigratorRespectsVersionOrder(t *testing.T) {
 		t.Fatalf("expected add_name, got %q", name)
 	}
 }
+
+func TestMigratorRejectsOutOfOrderMigration(t *testing.T) {
+	db, ctx := setupMigratorTest(t)
+
+	original := fstest.MapFS{
+		"000002_create_projects.up.sql": &fstest.MapFile{
+			Data: []byte(
+				"CREATE TABLE projects (id INTEGER PRIMARY KEY);",
+			),
+		},
+	}
+
+	if err := NewMigrator(db, original).Run(ctx); err != nil {
+		t.Fatalf("apply original migration: %v", err)
+	}
+
+	updated := fstest.MapFS{
+		"000001_create_users.up.sql": &fstest.MapFile{
+			Data: []byte(
+				"CREATE TABLE users (id INTEGER PRIMARY KEY);",
+			),
+		},
+		"000002_create_projects.up.sql": &fstest.MapFile{
+			Data: []byte(
+				"CREATE TABLE projects (id INTEGER PRIMARY KEY);",
+			),
+		},
+	}
+
+	err := NewMigrator(db, updated).Run(ctx)
+	if err == nil {
+		t.Fatal("expected out-of-order migration to be rejected")
+	}
+
+	var count int
+
+	if err := db.QueryRowContext(ctx, `
+		SELECT COUNT(*)
+		FROM sqlite_master
+		WHERE type = 'table'
+		  AND name = 'users'
+	`).Scan(&count); err != nil {
+		t.Fatalf("check users table: %v", err)
+	}
+
+	if count != 0 {
+		t.Fatal("out-of-order migration was unexpectedly applied")
+	}
+}
