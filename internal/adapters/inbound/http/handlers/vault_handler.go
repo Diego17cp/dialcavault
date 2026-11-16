@@ -35,7 +35,7 @@ type VaultHandler struct {
 func NewVaultHandler(
 	initializer VaultInitializer,
 	unlocker VaultUnlocker,
-	locker VaultUnlocker,
+	locker VaultLocker,
 ) *VaultHandler {
 	return &VaultHandler{
 		initializer: initializer,

@@ -60,7 +60,7 @@ func (uc *InitializeVault) Execute(
 	cleanupPending := func(cause error) error {
 		if err := uc.repository.DeleteProvisioning(ctx, input.ID); err != nil {
 			return fmt.Errorf(
-				"%w; additionally, failed, to remove pending vault: %v",
+				"%w; additionally, failed to remove pending vault: %w",
 				cause,
 				err,
 			)
@@ -89,14 +89,14 @@ func (uc *InitializeVault) Execute(
 	)
 	if err != nil {
 		return cleanupPending(
-			fmt.Errorf("%w: %v", ErrKeyProtectionFailed, err),
+			fmt.Errorf("%w: %w", ErrKeyProtectionFailed, err),
 		)
 	}
 
 	compensate := func(cause error) error {
 		if err := uc.protector.Delete(ctx, string(input.ID)); err != nil {
 			return fmt.Errorf(
-				"%w; key cleanup failed and provisioning record was retained %v",
+				"%w; key cleanup failed and provisioning record was retained %w",
 				cause,
 				err,
 			)
@@ -104,7 +104,7 @@ func (uc *InitializeVault) Execute(
 
 		if err := uc.repository.DeleteProvisioning(ctx, input.ID); err != nil {
 			return fmt.Errorf(
-				"%w; key was deleted but provisioning record cleanup failed: %v",
+				"%w; key was deleted but provisioning record cleanup failed: %w",
 				cause,
 				err,
 			)
@@ -153,7 +153,7 @@ func (uc *InitializeVault) Execute(
 
 		if readErr != nil && readErr != ErrVaultNotFound {
 			return fmt.Errorf(
-				"complete initialization failed and persisted state is unknown: %w; inspection failed: %v",
+				"complete initialization failed and persisted state is unknown: %w; inspection failed: %w",
 				err,
 				readErr,
 			)

@@ -60,7 +60,7 @@ func (uc *UnlockVault) Execute(
 		record.ProtectedKey,
 	)
 	if err != nil {
-		return fmt.Errorf("%w: %v", ErrKeyRecoveryFailed, err)
+		return fmt.Errorf("%w: %w", ErrKeyRecoveryFailed, err)
 	}
 
 	defer wipe(key)
@@ -80,7 +80,7 @@ func (uc *UnlockVault) Execute(
 		keyCheckAAD(id),
 	)
 	if err != nil {
-		return fmt.Errorf("%w: %v", ErrKeyVerificationFailed, err)
+		return fmt.Errorf("%w: %w", ErrKeyVerificationFailed, err)
 	}
 
 	valid := subtle.ConstantTimeCompare(
