@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -153,8 +154,8 @@ func TestCompleteInitializationRejectsSecondCompletion(t *testing.T) {
 	}
 
 	err := repo.CompleteInitialization(ctx, record)
-	if err != ErrVaultNotProvisioning {
-		t.Fatalf("expected ErrVaultNotProvisioning, got %v", err)
+	if !errors.Is(err, appvault.ErrVaultConflict) {
+		t.Fatalf("expected ErrVaultConflict, got %v", err)
 	}
 }
 

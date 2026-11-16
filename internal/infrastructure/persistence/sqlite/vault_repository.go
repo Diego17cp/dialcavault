@@ -29,7 +29,7 @@ func (r *VaultRepository) BeginInitialization(
 		return ErrInvalidRecord
 	}
 
-	_, err := r.db.ExecContext(ctx, `
+	result, err := r.db.ExecContext(ctx, `
 		INSERT INTO vaults (
 			id,
 			name,
@@ -39,6 +39,7 @@ func (r *VaultRepository) BeginInitialization(
 			updated_at
 		)
 		VALUES (?, ?, ?, ?, ?, ?)
+		ON CONFLICT(id) DO NOTHING
 	`,
 		string(v.ID()),
 		v.Name(),
@@ -50,6 +51,15 @@ func (r *VaultRepository) BeginInitialization(
 
 	if err != nil {
 		return fmt.Errorf("begin vault initialization: %w", err)
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("check vault initialization result: %w", err)
+	}
+
+	if rows == 0 {
+		return appvault.ErrVaultAlreadyExists
 	}
 
 	return nil
@@ -362,7 +372,7 @@ func (r *VaultRepository) classifyCompletionFailure(
 		return fmt.Errorf("classify vault completion failure: %w", err)
 	}
 
-	return ErrVaultNotProvisioning
+	return appvault.ErrVaultConflict
 }
 
 func validateReadyRecord(record appvault.VaultRecord) error {

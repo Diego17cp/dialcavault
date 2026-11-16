@@ -15,4 +15,6 @@ var (
 
 	ErrInitializationFailed = errors.New("vault initialization failed")
 	ErrInvalidDataKey       = errors.New("invalid vault data key")
+
+	ErrVaultConflict = errors.New("vault state conflict")
 )
