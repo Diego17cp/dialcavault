@@ -28,7 +28,6 @@ func TestStoreAndUseKey(t *testing.T) {
 			t.Fatal("unexpected key value")
 		}
 
-		// The callback receives a copy, not the stored key.
 		temporary[0] = 99
 		return nil
 	})
@@ -114,5 +113,74 @@ func TestStoreRejectsInvalidKeySize(t *testing.T) {
 
 	if !errors.Is(err, appvault.ErrInvalidDataKey) {
 		t.Fatalf("expected ErrInvalidDataKey, got %v", err)
+	}
+}
+
+func TestMemoryVaultSessionsStoreCopiesKey(t *testing.T) {
+	sessions := NewMemoryVaultSessions()
+	id := domainvault.ID("vault-copy-test")
+	originalKey := make([]byte, 32)
+	originalKey[0] = 42
+	expectedKey := append([]byte(nil), originalKey...)
+
+	if err := sessions.Store(id, originalKey); err != nil {
+		t.Fatalf("store session: %v", err)
+	}
+
+	for i := range originalKey {
+		originalKey[i] = 0
+	}
+
+	err := sessions.WithKey(context.Background(), id, func(key []byte) error {
+		if len(key) != len(expectedKey) {
+			t.Fatalf("expected key length %d, got %d", len(expectedKey), len(key))
+		}
+
+		for i := range expectedKey {
+			if key[i] != expectedKey[i] {
+				t.Fatalf("stored key changed at index %d", i)
+			}
+		}
+
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("read stored key: %v", err)
+	}
+}
+
+func TestMemoryVaultSessionsLockWipesStoredKey(t *testing.T) {
+	sessions := NewMemoryVaultSessions()
+	id := domainvault.ID("vault-lock-test")
+
+	key := make([]byte, 32)
+	key[0] = 42
+
+	if err := sessions.Store(id, key); err != nil {
+		t.Fatalf("store session: %v", err)
+	}
+
+	var storedKey []byte
+
+	err := sessions.WithKey(context.Background(), id, func(sessionKey []byte) error {
+		storedKey = sessionKey
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("read stored key: %v", err)
+	}
+
+	if err := sessions.Lock(context.Background(), id); err != nil {
+		t.Fatalf("lock session: %v", err)
+	}
+
+	if sessions.IsUnlocked(id) {
+		t.Fatal("session should be locked")
+	}
+
+	for i, b := range storedKey {
+		if b != 0 {
+			t.Fatalf("expected stored key to be wiped at index %d, got %d", i, b)
+		}
 	}
 }

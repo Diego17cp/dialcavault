@@ -8,7 +8,10 @@ import (
 	domainvault "github.com/Diego17cp/dialcavault/internal/domain/vault"
 )
 
-const keyCheckPlaintext = "dialcavault:vault-key-check:v1"
+const (
+	keyCheckPlaintext = "dialcavault:vault-key-check:v1"
+	cleanupTimeout    = 5 * time.Second
+)
 
 type InitializeVaultInput struct {
 	ID   domainvault.ID
@@ -58,9 +61,40 @@ func (uc *InitializeVault) Execute(
 	}
 
 	cleanupPending := func(cause error) error {
-		if err := uc.repository.DeleteProvisioning(ctx, input.ID); err != nil {
+		cleanupCtx, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			cleanupTimeout,
+		)
+		defer cancel()
+		if err := uc.repository.DeleteProvisioning(cleanupCtx, input.ID); err != nil {
 			return fmt.Errorf(
 				"%w; additionally, failed to remove pending vault: %w",
+				cause,
+				err,
+			)
+		}
+
+		return cause
+	}
+
+	compensate := func(cause error) error {
+		cleanupCtx, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			cleanupTimeout,
+		)
+		defer cancel()
+
+		if err := uc.protector.Delete(cleanupCtx, string(input.ID)); err != nil {
+			return fmt.Errorf(
+				"%w; key cleanup failed and provisioning record was retained %w",
+				cause,
+				err,
+			)
+		}
+
+		if err := uc.repository.DeleteProvisioning(cleanupCtx, input.ID); err != nil {
+			return fmt.Errorf(
+				"%w; key was deleted but provisioning record cleanup failed: %w",
 				cause,
 				err,
 			)
@@ -88,29 +122,9 @@ func (uc *InitializeVault) Execute(
 		key,
 	)
 	if err != nil {
-		return cleanupPending(
+		return compensate(
 			fmt.Errorf("%w: %w", ErrKeyProtectionFailed, err),
 		)
-	}
-
-	compensate := func(cause error) error {
-		if err := uc.protector.Delete(ctx, string(input.ID)); err != nil {
-			return fmt.Errorf(
-				"%w; key cleanup failed and provisioning record was retained %w",
-				cause,
-				err,
-			)
-		}
-
-		if err := uc.repository.DeleteProvisioning(ctx, input.ID); err != nil {
-			return fmt.Errorf(
-				"%w; key was deleted but provisioning record cleanup failed: %w",
-				cause,
-				err,
-			)
-		}
-
-		return cause
 	}
 
 	if err := ctx.Err(); err != nil {

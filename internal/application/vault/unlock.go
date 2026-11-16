@@ -60,6 +60,7 @@ func (uc *UnlockVault) Execute(
 		record.ProtectedKey,
 	)
 	if err != nil {
+		wipe(key)
 		return fmt.Errorf("%w: %w", ErrKeyRecoveryFailed, err)
 	}
 
@@ -80,6 +81,7 @@ func (uc *UnlockVault) Execute(
 		keyCheckAAD(id),
 	)
 	if err != nil {
+		wipe(plaintext)
 		return fmt.Errorf("%w: %w", ErrKeyVerificationFailed, err)
 	}
 
@@ -88,7 +90,7 @@ func (uc *UnlockVault) Execute(
 		[]byte(keyCheckPlaintext),
 	) == 1
 
-	wipe(plaintext)
+	defer wipe(plaintext)
 
 	if !valid {
 		return ErrKeyVerificationFailed
