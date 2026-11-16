@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	httpadapter "github.com/Diego17cp/dialcavault/internal/adapters/inbound/http"
 	appvault "github.com/Diego17cp/dialcavault/internal/application/vault"
 	"github.com/Diego17cp/dialcavault/internal/infrastructure/cryptography"
 	"github.com/Diego17cp/dialcavault/internal/infrastructure/key_protection"
@@ -93,9 +94,21 @@ func Initialize(
 
 	lockVault := appvault.NewLockVault(sessions)
 
+	router := httpadapter.NewRouter(
+		initializeVault,
+		unlockVault,
+		lockVault,
+	)
+
+	server := httpadapter.NewServer(
+		"127.0.0.1:8787",
+		router,
+	)
+
 	return &Runtime{
 		database:        database,
 		lock:            instanceLock,
+		httpServer:      server,
 		sessions:        sessions,
 		initializeVault: initializeVault,
 		unlockVault:     unlockVault,

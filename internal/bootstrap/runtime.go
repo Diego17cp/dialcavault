@@ -4,6 +4,7 @@ import (
 	"errors"
 	"sync"
 
+	httpadapter "github.com/Diego17cp/dialcavault/internal/adapters/inbound/http"
 	appvault "github.com/Diego17cp/dialcavault/internal/application/vault"
 	"github.com/Diego17cp/dialcavault/internal/infrastructure/locking"
 	sqliteinfra "github.com/Diego17cp/dialcavault/internal/infrastructure/persistence/sqlite"
@@ -11,8 +12,9 @@ import (
 )
 
 type Runtime struct {
-	database *sqliteinfra.Database
-	lock     *locking.InstanceLock
+	database   *sqliteinfra.Database
+	httpServer *httpadapter.Server
+	lock       *locking.InstanceLock
 
 	sessions *session.MemoryVaultSessions
 
@@ -61,4 +63,8 @@ func (r *Runtime) Close() error {
 	})
 
 	return r.closeErr
+}
+
+func (r *Runtime) HTTPServer() *httpadapter.Server {
+	return r.httpServer
 }
