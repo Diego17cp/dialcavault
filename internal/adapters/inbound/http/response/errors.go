@@ -6,7 +6,9 @@ import (
 	"errors"
 	"net/http"
 
+	appentry "github.com/Diego17cp/dialcavault/internal/application/entry"
 	appvault "github.com/Diego17cp/dialcavault/internal/application/vault"
+	domainentry "github.com/Diego17cp/dialcavault/internal/domain/entry"
 	domainvault "github.com/Diego17cp/dialcavault/internal/domain/vault"
 )
 
@@ -67,7 +69,34 @@ func WriteApplicationError(w http.ResponseWriter, err error) {
 	case errors.Is(err, context.Canceled):
 		WriteError(w, http.StatusRequestTimeout,
 			"request_cancelled", "The request was cancelled")
+	case errors.Is(err, appentry.ErrEntryNotFound):
+		WriteError(w, http.StatusNotFound,
+			"entry_not_found", "Entry not found")
 
+	case errors.Is(err, appentry.ErrEntryAlreadyExists):
+		WriteError(w, http.StatusConflict,
+			"entry_already_exists", "An entry with this ID or key already exists")
+
+	case errors.Is(err, appentry.ErrEntryConflict):
+		WriteError(w, http.StatusConflict,
+			"entry_conflict", "Entry was modified by another operation")
+
+	case errors.Is(err, appentry.ErrInvalidEntryRecord):
+		WriteError(w, http.StatusInternalServerError,
+			"invalid_entry_record", "Stored entry data is invalid")
+
+	case errors.Is(err, appvault.ErrVaultLocked):
+		WriteError(w, http.StatusLocked,
+			"vault_locked", "Vault must be unlocked to access this secret")
+
+	case errors.Is(err, domainentry.ErrInvalidID),
+		errors.Is(err, domainentry.ErrInvalidVaultID),
+		errors.Is(err, domainentry.ErrInvalidKey),
+		errors.Is(err, domainentry.ErrInvalidType),
+		errors.Is(err, domainentry.ErrInvalidTimestamp),
+		errors.Is(err, domainentry.ErrInvalidValue):
+		WriteError(w, http.StatusBadRequest,
+			"invalid_entry_input", "Entry data is invalid")
 	default:
 		WriteError(w, http.StatusInternalServerError,
 			"internal_server_error", "An unexpected error occurred")
