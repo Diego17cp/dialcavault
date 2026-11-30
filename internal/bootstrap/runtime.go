@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	httpadapter "github.com/Diego17cp/dialcavault/internal/adapters/inbound/http"
+	appentry "github.com/Diego17cp/dialcavault/internal/application/entry"
 	appvault "github.com/Diego17cp/dialcavault/internal/application/vault"
 	"github.com/Diego17cp/dialcavault/internal/infrastructure/locking"
 	sqliteinfra "github.com/Diego17cp/dialcavault/internal/infrastructure/persistence/sqlite"
@@ -22,6 +23,12 @@ type Runtime struct {
 	unlockVault     *appvault.UnlockVault
 	lockVault       *appvault.LockVault
 
+	createEntry *appentry.CreateEntry
+	getEntry    *appentry.GetEntry
+	updateEntry *appentry.UpdateEntry
+	deleteEntry *appentry.DeleteEntry
+	listEntries *appentry.ListEntries
+
 	closeOnce sync.Once
 	closeErr  error
 }
@@ -36,6 +43,26 @@ func (r *Runtime) UnlockVault() *appvault.UnlockVault {
 
 func (r *Runtime) LockVault() *appvault.LockVault {
 	return r.lockVault
+}
+
+func (r *Runtime) CreateEntry() *appentry.CreateEntry {
+	return r.createEntry
+}
+
+func (r *Runtime) GetEntry() *appentry.GetEntry {
+	return r.getEntry
+}
+
+func (r *Runtime) UpdateEntry() *appentry.UpdateEntry {
+	return r.updateEntry
+}
+
+func (r *Runtime) DeleteEntry() *appentry.DeleteEntry {
+	return r.deleteEntry
+}
+
+func (r *Runtime) ListEntries() *appentry.ListEntries {
+	return r.listEntries
 }
 
 func (r *Runtime) Close() error {

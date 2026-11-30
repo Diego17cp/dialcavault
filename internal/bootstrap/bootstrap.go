@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	httpadapter "github.com/Diego17cp/dialcavault/internal/adapters/inbound/http"
+	appentry "github.com/Diego17cp/dialcavault/internal/application/entry"
 	appvault "github.com/Diego17cp/dialcavault/internal/application/vault"
 	"github.com/Diego17cp/dialcavault/internal/infrastructure/cryptography"
 	"github.com/Diego17cp/dialcavault/internal/infrastructure/key_protection"
@@ -94,10 +95,45 @@ func Initialize(
 
 	lockVault := appvault.NewLockVault(sessions)
 
+	entryRepository := sqliteinfra.NewEntryRepository(database.SQL())
+
+	createEntry := appentry.NewCreateEntry(
+		entryRepository,
+		cipher,
+		sessions,
+	)
+
+	getEntry := appentry.NewGetEntry(
+		entryRepository,
+		cipher,
+		sessions,
+	)
+
+	updateEntry := appentry.NewUpdateEntry(
+		entryRepository,
+		cipher,
+		sessions,
+	)
+
+	deleteEntry := appentry.NewDeleteEntry(
+		entryRepository,
+	)
+
+	listEntries := appentry.NewListEntries(
+		entryRepository,
+		cipher,
+		sessions,
+	)
+
 	router := httpadapter.NewRouter(
 		initializeVault,
 		unlockVault,
 		lockVault,
+		createEntry,
+		getEntry,
+		updateEntry,
+		deleteEntry,
+		listEntries,
 	)
 
 	server := httpadapter.NewServer(
@@ -113,5 +149,10 @@ func Initialize(
 		initializeVault: initializeVault,
 		unlockVault:     unlockVault,
 		lockVault:       lockVault,
+		createEntry:     createEntry,
+		getEntry:        getEntry,
+		updateEntry:     updateEntry,
+		deleteEntry:     deleteEntry,
+		listEntries:     listEntries,
 	}, nil
 }

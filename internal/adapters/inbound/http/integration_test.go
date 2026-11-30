@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 
+	appentry "github.com/Diego17cp/dialcavault/internal/application/entry"
 	appvault "github.com/Diego17cp/dialcavault/internal/application/vault"
 	domainvault "github.com/Diego17cp/dialcavault/internal/domain/vault"
 	"github.com/Diego17cp/dialcavault/internal/infrastructure/cryptography"
@@ -18,8 +19,6 @@ import (
 	sqlitemigrations "github.com/Diego17cp/dialcavault/migrations/sqlite"
 )
 
-// integrationKeyProtector simula un proveedor de claves del sistema operativo.
-// Solo se utiliza en pruebas: nunca debe utilizarse en producción.
 type integrationKeyProtector struct {
 	mu   sync.Mutex
 	keys map[string][]byte
@@ -158,10 +157,45 @@ func newIntegrationFixture(
 
 	lockVault := appvault.NewLockVault(sessions)
 
+	entryRepository := sqliteinfra.NewEntryRepository(database.SQL())
+
+	createEntry := appentry.NewCreateEntry(
+		entryRepository,
+		cipher,
+		sessions,
+	)
+
+	getEntry := appentry.NewGetEntry(
+		entryRepository,
+		cipher,
+		sessions,
+	)
+
+	updateEntry := appentry.NewUpdateEntry(
+		entryRepository,
+		cipher,
+		sessions,
+	)
+
+	deleteEntry := appentry.NewDeleteEntry(
+		entryRepository,
+	)
+
+	listEntries := appentry.NewListEntries(
+		entryRepository,
+		cipher,
+		sessions,
+	)
+
 	handler := NewRouter(
 		initializeVault,
 		unlockVault,
 		lockVault,
+		createEntry,
+		getEntry,
+		updateEntry,
+		deleteEntry,
+		listEntries,
 	)
 
 	return &integrationFixture{

@@ -8,7 +8,9 @@ import (
 	"testing"
 
 	httpadapter "github.com/Diego17cp/dialcavault/internal/adapters/inbound/http"
+	appentry "github.com/Diego17cp/dialcavault/internal/application/entry"
 	appvault "github.com/Diego17cp/dialcavault/internal/application/vault"
+	domainentry "github.com/Diego17cp/dialcavault/internal/domain/entry"
 	domainvault "github.com/Diego17cp/dialcavault/internal/domain/vault"
 )
 
@@ -33,11 +35,63 @@ func (routerLocker) Execute(context.Context, domainvault.ID) error {
 	return nil
 }
 
+type routerCreator struct{}
+
+func (routerCreator) Execute(
+	context.Context,
+	appentry.CreateEntryInput,
+) error {
+	return nil
+}
+
+type routerGetter struct{}
+
+func (routerGetter) Execute(
+	context.Context,
+	domainvault.ID,
+	domainentry.ID,
+) (*domainentry.Entry, error) {
+	return nil, nil
+}
+
+type routerUpdater struct{}
+
+func (routerUpdater) Execute(
+	context.Context,
+	appentry.UpdateEntryInput,
+) error {
+	return nil
+}
+
+type routerDeleter struct{}
+
+func (routerDeleter) Execute(
+	context.Context,
+	domainvault.ID,
+	domainentry.ID,
+) error {
+	return nil
+}
+
+type routerLister struct{}
+
+func (routerLister) Execute(
+	context.Context,
+	domainvault.ID,
+) ([]appentry.EntryView, error) {
+	return nil, nil
+}
+
 func newTestRouter() http.Handler {
 	return httpadapter.NewRouter(
 		routerInitializer{},
 		routerUnlocker{},
 		routerLocker{},
+		routerCreator{},
+		routerGetter{},
+		routerUpdater{},
+		routerDeleter{},
+		routerLister{},
 	)
 }
 
