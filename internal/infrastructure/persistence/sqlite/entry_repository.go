@@ -100,7 +100,7 @@ func (r *EntryRepository) GetByID(
 
 	record, err := scanEntryRecord(row)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if errors.Is(err, sql.ErrNoRows) {
 			return appentry.EntryRecord{}, appentry.ErrEntryNotFound
 		}
 
@@ -311,8 +311,20 @@ func scanEntryRecord(scanner entryScanner) (appentry.EntryRecord, error) {
 		return appentry.EntryRecord{}, fmt.Errorf("parse entry updated_at: %w", err)
 	}
 
-	if algorithm.Valid || nonce != nil || ciphertext != nil || encryptionVer.Valid {
-		if !algorithm.Valid || !encryptionVer.Valid {
+	hasEncryptionMetadata :=
+		algorithm.Valid ||
+			nonce != nil ||
+			ciphertext != nil ||
+			encryptionVer.Valid
+
+	if hasEncryptionMetadata {
+		if !algorithm.Valid ||
+			algorithm.String == "" ||
+			nonce == nil ||
+			len(nonce) == 0 ||
+			ciphertext == nil ||
+			len(ciphertext) == 0 ||
+			!encryptionVer.Valid {
 			return appentry.EntryRecord{}, appentry.ErrInvalidEntryRecord
 		}
 
